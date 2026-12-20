@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14181d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RK Lassi POS" />
+  <link rel="icon" href="data:," />
+  <link rel="manifest" href="./manifest.json" />
+  <title>RK Lassi Corner — Menu & POS Manager</title>
+  <style>
+    :root {
+      --gold: #f2b705;
+      --gold-soft: #fff6d6;
+      --header-bg: #14181d;
+      --ink: #1e242b;
+      --muted: #5b6570;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --border: #dfe4ea;
+      --green: #2b8a3e;
+      --red: #c92a2a;
+      --blue: #1971c2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 68px;
+    }
+
+    /* Clean Top Staff Toolbar */
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--header-bg);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .toolbar-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .toolbar-clock { margin: 0 auto; color: #e9ecef; font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, .dock-content select {
+      border: 0; border-radius: 8px; padding: 8px 11px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .dock-content select { background: rgba(255,255,255,0.14); color: #fff; width: auto; }
+    .dock-content select option { background: #1e242b; color: #fff; }
+    .btn-print { background: var(--gold); color: #14181d; }
+    .btn-add { background: var(--green); color: #fff; }
+    .btn-whatsapp { background: #25D366; color: #14181d; }
+    .btn-secondary { background: rgba(255,255,255,0.14); color: #fff; }
+    .btn-dark { background: #2c3540; color: #fff; }
+    .btn-active { outline: 2px solid var(--gold); background: rgba(255,255,255,0.25); }
+    .btn-danger { background: var(--red); color: #fff; padding: 5px 8px; font-size: 12px; }
+    .btn-move { background: #e9ecef; color: var(--ink); padding: 5px 8px; font-size: 12px; }
+
+    /* Bottom Collapsible Settings Drawer */
+    .bottom-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--header-bg); color: #fff;
+      border-top: 2px solid var(--gold);
+      box-shadow: 0 -4px 18px rgba(0,0,0,0.25);
+    }
+    .dock-toggle-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; cursor: pointer; user-select: none;
+    }
+    .dock-toggle-left { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+    .arrow-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--gold); color: #14181d;
+      font-size: 13px; font-weight: 800; transition: transform 0.2s ease;
+    }
+    .bottom-dock.open .arrow-badge { transform: rotate(180deg); }
+    .lock-pill {
+      font-size: 11px; padding: 3px 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.14); color: #ffd43b;
+    }
+    .lock-pill.unlocked { background: rgba(43, 138, 62, 0.35); color: #8ce99a; }
+    .dock-content {
+      display: none; padding: 12px 16px 16px;
+      border-top: 1px solid rgba(255,255,255,0.12); background: #1a2027;
+      max-height: 60vh; overflow-y: auto;
+    }
+    .bottom-dock.open .dock-content { display: block; }
+    .dock-grid {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      max-width: 1140px; margin: 0 auto; align-items: center;
+    }
+
+    /* Layout Container */
+    .workspace {
+      display: flex; flex-wrap: wrap; gap: 18px;
+      max-width: 1140px; margin: 16px auto; padding: 0 12px 32px;
+      align-items: flex-start; justify-content: center;
+    }
+    .menu-wrapper { flex: 1 1 640px; max-width: 820px; width: 100%; }
+    .menu-sheet {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.06);
+    }
+    .brand-header {
+      text-align: center; border-bottom: 2px solid var(--gold);
+      padding-bottom: 14px; margin-bottom: 18px;
+    }
+    .logo-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      max-height: 110px; margin-bottom: 8px;
+    }
+    .logo-slot img { max-height: 110px; width: auto; object-fit: contain; }
+    .brand-name { font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
+    .tagline { font-style: italic; color: var(--muted); font-size: 14px; }
+    .shop-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+    [contenteditable="true"] {
+      outline: 1px dashed #9aa5b1; padding: 2px 6px;
+      border-radius: 4px; background: #fffdf5;
+    }
+
+    /* Sections & Tables */
+    .section-block { margin-top: 20px; }
+    .section-heading {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin: 0 0 8px; padding: 7px 10px;
+      background: var(--gold-soft); border-left: 4px solid var(--gold);
+      font-weight: 700; font-size: 15px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 9px 6px; border-bottom: 1px dashed var(--border);
+      text-align: left; vertical-align: middle;
+    }
+    th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+    .price-col { width: 96px; text-align: right; white-space: nowrap; font-weight: 700; }
+    .desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Interactive Price Tap in Bill Mode */
+    body.billing .price-tap {
+      display: inline-block; padding: 4px 8px; border-radius: 6px;
+      background: #edf2ff; color: #1864ab; cursor: pointer;
+      border: 1px solid #bac8ff; transition: transform 0.08s ease;
+    }
+    body.billing .price-tap:active { transform: scale(0.95); }
+
+    /* Edit Visibility Controls */
+    .edit-controls { display: none; gap: 4px; white-space: nowrap; }
+    body.editing .edit-controls { display: inline-flex; align-items: center; }
+    body.editing .view-only { display: none; }
+    .edit-fields { display: none; }
+    body.editing .edit-fields { display: block; }
+    input, textarea, .menu-sheet select, .bill-panel select {
+      width: 100%; padding: 6px 8px; border: 1px solid #b8c2cc;
+      border-radius: 6px; font-size: 13px; font-family: inherit;
+    }
+    input[type="color"] { height: 34px; padding: 2px 4px; cursor: pointer; }
+    input[type="checkbox"] { width: auto; transform: scale(1.15); cursor: pointer; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .note-box {
+      margin-top: 18px; padding: 12px; background: #f8f9fb;
+      border-radius: 8px; font-size: 13px; text-align: center;
+    }
+    .footer-badges {
+      margin-top: 14px; text-align: center; font-weight: 700;
+      font-size: 13px; letter-spacing: 0.4px;
+    }
+    .qr-display { margin-top: 14px; text-align: center; }
+    .qr-display img {
+      max-height: 110px; border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; background: #fff;
+    }
+
+    /* Quick Bill Drawer / Sidebar */
+    .bill-panel {
+      display: none; flex: 0 1 360px; width: 100%;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+      position: sticky; top: 68px;
+    }
+    body.billing .bill-panel { display: block; }
+    .receipt-shop-header {
+      display: none; text-align: center; border-bottom: 1px dashed #000;
+      padding-bottom: 8px; margin-bottom: 8px;
+    }
+    .bill-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid var(--gold); padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .bill-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 13px;
+    }
+    .discount-row { color: var(--green); }
+    .qty-controls { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      padding: 2px 8px; background: #e9ecef; color: var(--ink);
+      border-radius: 4px; font-weight: 700;
+    }
+    .parcel-box {
+      margin-top: 8px; padding: 7px 10px; background: #f8f9fb;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .bill-total {
+      display: flex; justify-content: space-between; font-size: 17px; font-weight: 800;
+      margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--ink);
+    }
+    .receipt-qr-footer {
+      display: none; text-align: center; margin-top: 10px;
+      padding-top: 8px; border-top: 1px dashed #000; font-size: 11px;
+    }
+
+    /* Modals (Sales Log & Staff PIN Pad) */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 60; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 720px; max-height: 86vh;
+      border-radius: 14px; padding: 20px; display: flex; flex-direction: column;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.28);
+    }
+    .pin-card { max-width: 320px; text-align: center; }
+    .pin-dots {
+      font-size: 26px; letter-spacing: 10px; font-weight: 800;
+      margin: 10px 0 14px; min-height: 34px; color: var(--ink);
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .keypad button {
+      padding: 14px 0; font-size: 18px; background: #f1f3f5;
+      color: var(--ink); border-radius: 10px;
+    }
+    .keypad button:active { background: #dee2e6; }
+    .modal-body { overflow-y: auto; margin: 12px 0; flex: 1; }
+    .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .stat-box {
+      background: #f8f9fb; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; color: var(--ink); }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .pay-badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      font-size: 11px; font-weight: 700;
+    }
+    .pay-upi { background: #e7f5ff; color: #1864ab; }
+    .pay-cash { background: #ebfbee; color: #2b8a3e; }
+
+    /* Screen Preview Modifiers for Print Layouts */
+    body.layout-tent .menu-wrapper { max-width: 440px; }
+    body.layout-tent .menu-sheet { padding: 16px; border: 2px solid var(--ink); }
+    body.layout-tent .brand-name { font-size: 21px; }
+    body.layout-thermal80 .menu-wrapper { max-width: 320px; }
+    body.layout-thermal58 .menu-wrapper { max-width: 240px; }
+    body.layout-thermal80 .menu-sheet,
+    body.layout-thermal58 .menu-sheet {
+      padding: 10px; font-family: "Courier New", Courier, monospace; border-radius: 0;
+    }
+    body.layout-thermal80 .brand-name { font-size: 18px; }
+    body.layout-thermal58 .brand-name { font-size: 15px; }
+    body.layout-thermal80 .section-heading,
+    body.layout-thermal58 .section-heading {
+      background: #eee; border-left: 3px solid #000; font-size: 12px;
+    }
+    body.layout-thermal80 th, body.layout-thermal80 td { padding: 4px 2px; font-size: 12px; }
+    body.layout-thermal58 th, body.layout-thermal58 td { padding: 3px 1px; font-size: 11px; }
+    body.layout-thermal80 .price-col { width: 54px; }
+    body.layout-thermal58 .price-col { width: 44px; }
+
+    /* Print Media Rules */
+    @media print {
+      @page { margin: 4mm; }
+      .toolbar, .edit-controls, .no-print, .modal-backdrop, .bottom-dock { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+      .workspace { margin: 0; padding: 0; max-width: 100%; display: block; }
+      .menu-wrapper { max-width: 100%; }
+      .menu-sheet { border: 0; box-shadow: none; padding: 4px; }
+
+      /* Print ONLY the Receipt when printing a customer bill */
+      body.printing-receipt .menu-wrapper { display: none !important; }
+      body.printing-receipt .bill-panel {
+        display: block !important; position: static; border: 0; box-shadow: none;
+        width: 74mm; margin: 0 auto; padding: 2px;
+        font-family: "Courier New", Courier, monospace; font-size: 12px;
+      }
+      body.printing-receipt.layout-thermal58 .bill-panel { width: 52mm; font-size: 11px; }
+      body.printing-receipt .receipt-shop-header,
+      body.printing-receipt .receipt-qr-footer { display: block !important; }
+      body.printing-receipt .bill-header { border-bottom: 1px dashed #000; }
+      body.printing-receipt .discount-row { color: #000; }
+
+      /* Menu Layout Presets */
+      body.layout-tent .menu-sheet { width: 105mm; margin: 0 auto; border: 1.5px solid #000; padding: 12px; }
+      body.layout-thermal80 .menu-sheet { width: 74mm; margin: 0 auto; padding: 2px; }
+      body.layout-thermal58 .menu-sheet { width: 52mm; margin: 0 auto; padding: 2px; }
+    }
+  </style>
+</head>
+<body class="billing">
+  <!-- Header and live clock -->
+  <div class="toolbar no-print">
+    <div class="toolbar-title">🥤 RK Lassi Corner</div>
+    <time class="toolbar-clock" id="liveClock" aria-live="off"></time>
+  </div>
+
+  <div class="workspace">
+    <div class="menu-wrapper">
+      <div class="menu-sheet">
+        <div class="brand-header">
+          <div class="logo-slot" id="logoSlot"></div>
+          <div class="brand-name" id="brandName" contenteditable="false">RK LASSI CORNER</div>
+          <div class="tagline" id="tagline" contenteditable="false">Taste Of Tradition</div>
+          <div class="shop-meta view-only" id="shopMetaView"></div>
+
+          <div class="edit-fields" style="margin-top:12px; text-align:left;">
+            <div class="grid-2">
+              <label style="font-size:12px;color:#5b6570;">Shop Address &amp; Phone:
+                <input id="shopAddressInput" placeholder="e.g., Moula Ali, Secunderabad | Ph: 9876543210" oninput="state.address=this.value;saveState();" />
+              </label>
+              <label style="font-size:12px;color:#5b6570;">FSSAI / GST Number (Optional):
+                <input id="shopTaxInput" placeholder="e.g., FSSAI: 13625000000000" oninput="state.taxId=this.value;saveState();" />
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <label style="font-size:12px;color:#5b6570;">Brand Accent Color (Gold / Highlights):
+                <input type="color" id="accentColorInput" oninput="updateTheme('accentColor', this.value)" />
+              </label>
+              <label style="font-size:12px;color:#5b6570;">Top &amp; Bottom Bar Color:
+                <input type="color" id="headerColorInput" oninput="updateTheme('headerColor', this.value)" />
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label style="font-size:12px;color:#5b6570;">Upload Brand Logo:
+                  <input type="file" accept="image/*" onchange="uploadImage(event, 'logo')" />
+                </label>
+                <button class="btn-danger" style="margin-top:4px;" onclick="removeImage('logo')">Remove Logo</button>
+              </div>
+              <div>
+                <label style="font-size:12px;color:#5b6570;">Upload UPI Payment QR Code:
+                  <input type="file" accept="image/*" onchange="uploadImage(event, 'upiQr')" />
+                </label>
+                <button class="btn-danger" style="margin-top:4px;" onclick="removeImage('upiQr')">Remove QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="sectionsContainer"></div>
+        <div class="note-box" id="noteBox"></div>
+        <div class="footer-badges" id="footerBox"></div>
+        <div class="qr-display" id="menuQrBox"></div>
+      </div>
+    </div>
+
+    <!-- Quick Bill Calculator & Thermal Receipt -->
+    <div class="bill-panel" id="billPanel">
+      <div class="receipt-shop-header" id="receiptShopHeader"></div>
+      <div class="bill-header">
+        <div>
+          <strong style="font-size:15px;">Order #<span id="nextBillNo">101</span></strong>
+          <div style="font-size:11px;color:var(--muted);" id="receiptTimestamp">Tap any price on the menu to add</div>
+        </div>
+        <button class="btn-danger no-print" onclick="clearBill()">Clear</button>
+      </div>
+
+      <div id="billItems"></div>
+
+      <!-- Optional Packaging / Parcel Charge -->
+      <div class="parcel-box no-print">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+          <input type="checkbox" id="parcelToggle" onchange="toggleParcel(this.checked)" />
+          <span>Parcel / Pack Fee</span>
+        </label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span>₹</span>
+          <input type="number" id="parcelFeeInput" style="width:62px;padding:4px 6px;" min="0" oninput="updateParcelFee(this.value)" />
+        </div>
+      </div>
+
+      <!-- Discount Field (Flat ₹ or %) -->
+      <div class="parcel-box no-print">
+        <span style="font-weight:600;">Discount</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <select id="discountTypeSelect" style="width:auto;padding:4px 6px;font-weight:700;" onchange="updateDiscount()">
+            <option value="flat">₹</option>
+            <option value="percent">%</option>
+          </select>
+          <input type="number" id="discountValueInput" style="width:68px;padding:4px 6px;" min="0" placeholder="0" oninput="updateDiscount()" />
+        </div>
+      </div>
+
+      <!-- Payment Method Selector -->
+      <div class="parcel-box no-print">
+        <span style="font-weight:600;">Payment Mode</span>
+        <select id="paymentMethodSelect" style="width:auto;padding:4px 8px;font-weight:600;">
+          <option value="UPI">UPI / QR</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+
+      <div class="bill-total">
+        <span>Total</span>
+        <span id="billTotal">₹0/-</span>
+      </div>
+      <div style="font-size:11px;text-align:right;margin-top:2px;" id="receiptPayLine"></div>
+      <div class="receipt-qr-footer" id="receiptQrFooter"></div>
+
+      <div class="grid-3 no-print">
+        <button class="btn-add" onclick="completeOrder('save')">Save</button>
+        <button class="btn-print" onclick="completeOrder('print')">Print</button>
+        <button class="btn-whatsapp" onclick="completeOrder('whatsapp')">WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Collapsible Drawer: All Options & Edit Changes -->
+  <div class="bottom-dock no-print" id="bottomDock">
+    <div class="dock-toggle-bar" onclick="toggleBottomDock()">
+      <div class="dock-toggle-left">
+        <span class="arrow-badge" id="dockArrow">▲</span>
+        <span>Options, Print &amp; Edit Changes</span>
+      </div>
+      <span class="lock-pill" id="lockStatusBadge">🔒 PIN Locked</span>
+    </div>
+    <div class="dock-content">
+      <div class="dock-grid">
+        <select id="layoutSelect" onchange="setPrintLayout(this.value)" title="Choose Paper Size">
+          <option value="a4">Paper: A4 Poster</option>
+          <option value="tent">Paper: Table Tent</option>
+          <option value="thermal80">Paper: 80mm Thermal</option>
+          <option value="thermal58">Paper: 58mm Thermal</option>
+        </select>
+        <button class="btn-print" onclick="printMenu()">Print Menu</button>
+        <button class="btn-dark" id="editToggleBtn" onclick="requirePin(() => toggleEdit())">✏️ Edit Mode</button>
+        <button class="btn-add" onclick="requirePin(() => addItem())">+ Add Item</button>
+        <button class="btn-add" onclick="requirePin(() => addSection())">+ Add Section</button>
+        <button class="btn-dark" onclick="openSalesModal()">📊 Sales Log (<span id="salesCountBadge">0</span>)</button>
+        <button class="btn-dark" onclick="emailDailyReport()" title="Opens an email draft with today's sales">✉️ Email Daily Report</button>
+        <button class="btn-dark" onclick="exportJson()">💾 Backup</button>
+        <button class="btn-dark" onclick="requirePin(() => document.getElementById('importFile').click())">📂 Restore</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJson(event)" />
+        <button class="btn-dark" onclick="requirePin(() => changeStaffPin())">🔑 Change PIN</button>
+        <button class="btn-danger" style="padding:8px 11px;font-size:13px;" onclick="requirePin(() => resetDefault())">Reset Defaults</button>
+        <button class="btn-secondary" id="lockNowBtn" style="display:none;margin-left:auto;" onclick="lockAdmin()">🔒 Lock Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Staff PIN Keypad Modal -->
+  <div class="modal-backdrop" id="pinModal" onclick="if(event.target===this) closePinModal()">
+    <div class="modal-card pin-card">
+      <h3 style="margin:0 0 4px;" id="pinModalTitle">Enter Staff PIN</h3>
+      <div style="font-size:12px;color:var(--muted);" id="pinModalSub">Default PIN is 1994</div>
+      <div class="pin-dots" id="pinDots">••••</div>
+      <div class="keypad">
+        <button onclick="pressPinDigit('1')">1</button>
+        <button onclick="pressPinDigit('2')">2</button>
+        <button onclick="pressPinDigit('3')">3</button>
+        <button onclick="pressPinDigit('4')">4</button>
+        <button onclick="pressPinDigit('5')">5</button>
+        <button onclick="pressPinDigit('6')">6</button>
+        <button onclick="pressPinDigit('7')">7</button>
+        <button onclick="pressPinDigit('8')">8</button>
+        <button onclick="pressPinDigit('9')">9</button>
+        <button style="background:#ffe3e3;color:#c92a2a;" onclick="clearPinEntry()">C</button>
+        <button onclick="pressPinDigit('0')">0</button>
+        <button style="background:#e9ecef;" onclick="closePinModal()">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Sales Log Modal -->
+  <div class="modal-backdrop" id="salesModal" onclick="if(event.target===this) closeSalesModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Daily Sales Log</h3>
+        <button class="btn-dark" onclick="closeSalesModal()">✕ Close</button>
+      </div>
+      <div class="summary-strip" id="salesSummary"></div>
+      <div class="modal-body" id="salesTableWrap"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn-add" onclick="exportSalesCsv()">Export CSV (Excel)</button>
+        <button class="btn-danger" style="padding:8px 11px;font-size:13px;" onclick="requirePin(() => clearSalesLog())">Clear Day's Sales</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "rk_lassi_menu_v6";
+    const DEFAULT_DATA = {
+      staffPin: "1994",
+      logo: "",
+      upiQr: "",
+      brandName: "RK LASSI CORNER",
+      tagline: "Taste Of Tradition",
+      address: "",
+      taxId: "",
+      accentColor: "#f2b705",
+      headerColor: "#14181d",
+      parcelFee: 10,
+      note: "Note: Matka Glasses One Time Use / Plastic Glass",
+      footer: "ACCEPT PARTY ORDERS • ALSO AVAILABLE ON ZOMATO",
+      billCounter: 1,
+      salesLog: [],
+      sections: [
+        { id: "matka", title: "Matka Glass" },
+        { id: "classic", title: "Special & Classic Lassi" }
+      ],
+      items: [
+        { id: 1, section: "matka", name: "Matka Malai Kaju Lassi", desc: "", single: 80, full: 160 },
+        { id: 2, section: "matka", name: "Matka Badam Loaded Malai Lassi", desc: "", single: 100, full: 200 },
+        { id: 3, section: "matka", name: "Matka Special Dry Fruits Malai Lassi", desc: "Cashew, Almond, Raisins & Pista", single: 130, full: 260 },
+        { id: 4, section: "classic", name: "Special Mango Lassi", desc: "", single: 110, full: 220 },
+        { id: 5, section: "classic", name: "Malai Lassi", desc: "", single: 70, full: 140 },
+        { id: 6, section: "classic", name: "Badam Loaded Malai Lassi", desc: "", single: 90, full: 180 }
+      ]
+    };
+
+    let state = loadState();
+    let isEditing = false;
+    let isAdminUnlocked = false;
+    let cart = [];
+    let includeParcel = false;
+    let discountType = "flat";
+    let discountValue = 0;
+
+    let pinBuffer = "";
+    let pinCallback = null;
+    let pinMode = "verify";
+
+    function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("rk_lassi_menu_v5") || localStorage.getItem("rk_lassi_menu_v4") || localStorage.getItem("rk_lassi_menu_v3") || localStorage.getItem("rk_lassi_menu_v2") || localStorage.getItem("rk_lassi_menu_v1");
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        const savedCounter = Number(parsed.billCounter);
+        const billCounter = savedCounter === 101 && (!Array.isArray(parsed.salesLog) || !parsed.salesLog.length)
+          ? 1
+          : savedCounter || 1;
+        return {
+          ...cloneDefault(),
+          ...parsed,
+          billCounter,
+          staffPin: !parsed.staffPin || parsed.staffPin === "1234" ? "1994" : parsed.staffPin,
+          sections: Array.isArray(parsed.sections) && parsed.sections.length ? parsed.sections : cloneDefault().sections,
+          salesLog: Array.isArray(parsed.salesLog) ? parsed.salesLog : []
+        };
+      } catch {
+        return cloneDefault();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSalesBadge();
+    }
+
+    function toggleBottomDock() {
+      document.getElementById("bottomDock").classList.toggle("open");
+    }
+
+    function updateLockUi() {
+      const badge = document.getElementById("lockStatusBadge");
+      const lockBtn = document.getElementById("lockNowBtn");
+      if (isAdminUnlocked) {
+        badge.textContent = "🔓 Admin Unlocked";
+        badge.classList.add("unlocked");
+        lockBtn.style.display = "inline-block";
+      } else {
+        badge.textContent = "🔒 PIN Locked";
+        badge.classList.remove("unlocked");
+        lockBtn.style.display = "none";
+      }
+    }
+
+    function requirePin(actionFn) {
+      if (isAdminUnlocked) { actionFn(); return; }
+      pinMode = "verify";
+      pinBuffer = "";
+      pinCallback = actionFn;
+      document.getElementById("pinModalTitle").textContent = "Enter 4-Digit Admin PIN";
+      document.getElementById("pinModalSub").textContent = "Required to edit menu or reset data";
+      renderPinDots();
+      document.getElementById("pinModal").classList.add("open");
+    }
+
+    function changeStaffPin() {
+      if (!isAdminUnlocked) {
+        requirePin(() => changeStaffPin());
+        return;
+      }
+      pinMode = "set";
+      pinBuffer = "";
+      pinCallback = null;
+      document.getElementById("pinModalTitle").textContent = "Set New 4-Digit PIN";
+      document.getElementById("pinModalSub").textContent = "Enter 4 numbers for your new admin PIN";
+      renderPinDots();
+      document.getElementById("pinModal").classList.add("open");
+    }
+
+    function renderPinDots() {
+      const filled = "●".repeat(pinBuffer.length);
+      const empty = "○".repeat(4 - pinBuffer.length);
+      document.getElementById("pinDots").textContent = filled + empty;
+    }
+
+    function pressPinDigit(digit) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += digit;
+      renderPinDots();
+      if (pinBuffer.length === 4) {
+        setTimeout(() => {
+          if (pinMode === "verify") {
+            if (pinBuffer === String(state.staffPin)) {
+              isAdminUnlocked = true;
+              updateLockUi();
+              const fn = pinCallback;
+              closePinModal();
+              if (fn) fn();
+            } else {
+              document.getElementById("pinModalSub").textContent = "❌ Incorrect PIN. Try again.";
+              pinBuffer = "";
+              renderPinDots();
+            }
+          } else if (pinMode === "set") {
+            state.staffPin = pinBuffer;
+            saveState();
+            closePinModal();
+            alert("Admin PIN updated successfully!");
+          }
+        }, 120);
+      }
+    }
+
+    function clearPinEntry() { pinBuffer = ""; renderPinDots(); }
+    function closePinModal() {
+      pinBuffer = "";
+      pinCallback = null;
+      document.getElementById("pinModal").classList.remove("open");
+    }
+
+    function lockAdmin() {
+      if (isEditing) toggleEdit();
+      isAdminUnlocked = false;
+      updateLockUi();
+      document.getElementById("bottomDock").classList.remove("open");
+    }
+
+    function applyThemeColors() {
+      const root = document.documentElement;
+      const accent = state.accentColor || DEFAULT_DATA.accentColor;
+      const header = state.headerColor || DEFAULT_DATA.headerColor;
+      root.style.setProperty("--gold", accent);
+      root.style.setProperty("--gold-soft", accent + "22");
+      root.style.setProperty("--header-bg", header);
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", header);
+    }
+
+    function updateTheme(key, val) {
+      state[key] = val;
+      applyThemeColors();
+      saveState();
+    }
+
+    function toggleEdit() {
+      isEditing = !isEditing;
+      document.body.classList.toggle("editing", isEditing);
+      const editBtn = document.getElementById("editToggleBtn");
+      editBtn.classList.toggle("btn-active", isEditing);
+      editBtn.textContent = isEditing ? "✅ Done Editing" : "✏️ Edit Mode";
+
+      const brandEl = document.getElementById("brandName");
+      const tagEl = document.getElementById("tagline");
+      brandEl.contentEditable = isEditing;
+      tagEl.contentEditable = isEditing;
+
+      if (!isEditing) {
+        state.brandName = brandEl.textContent.trim() || DEFAULT_DATA.brandName;
+        state.tagline = tagEl.textContent.trim() || DEFAULT_DATA.tagline;
+        saveState();
+      }
+      render();
+    }
+
+    function setPrintLayout(layout) {
+      document.body.classList.remove("layout-a4", "layout-tent", "layout-thermal80", "layout-thermal58");
+      document.body.classList.add("layout-" + layout);
+    }
+
+    function printMenu() {
+      if (isEditing) toggleEdit();
+      document.body.classList.remove("printing-receipt");
+      window.print();
+    }
+
+    function uploadImage(e, field) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state[field] = reader.result;
+        saveState();
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeImage(field) {
+      state[field] = "";
+      saveState();
+      render();
+    }
+
+    function addSection() {
+      if (!isEditing) toggleEdit();
+      const title = prompt("Enter new section name (e.g., Special Falooda, Cold Coffee):");
+      if (!title || !title.trim()) return;
+      state.sections.push({ id: "sec_" + Date.now(), title: title.trim() });
+      saveState();
+      render();
+    }
+
+    function updateSectionTitle(secId, value) {
+      const sec = state.sections.find(s => s.id === secId);
+      if (sec) { sec.title = value; saveState(); }
+    }
+
+    function deleteSection(secId) {
+      if (state.sections.length <= 1) return alert("You must keep at least one section.");
+      if (!confirm("Delete this section and move its items to the first section?")) return;
+      const fallbackId = state.sections.find(s => s.id !== secId).id;
+      state.items.forEach(item => { if (item.section === secId) item.section = fallbackId; });
+      state.sections = state.sections.filter(s => s.id !== secId);
+      saveState();
+      render();
+    }
+
+    function addItem(sectionId) {
+      if (!isEditing) toggleEdit();
+      state.items.push({
+        id: Date.now(),
+        section: sectionId || state.sections[0].id,
+        name: "New Lassi Item",
+        desc: "",
+        single: 0,
+        full: 0
+      });
+      saveState();
+      render();
+    }
+
+    function updateItem(id, field, value) {
+      const item = state.items.find(x => x.id === id);
+      if (!item) return;
+      item[field] = (field === "single" || field === "full") ? Number(value || 0) : value;
+      saveState();
+      if (field === "section") render();
+    }
+
+    function moveItem(id, direction) {
+      const item = state.items.find(x => x.id === id);
+      if (!item) return;
+      const sectionItems = state.items.filter(x => x.section === item.section);
+      const localIdx = sectionItems.findIndex(x => x.id === id);
+      const targetLocalIdx = localIdx + direction;
+      if (targetLocalIdx < 0 || targetLocalIdx >= sectionItems.length) return;
+      const targetItem = sectionItems[targetLocalIdx];
+      const globalIdxA = state.items.indexOf(item);
+      const globalIdxB = state.items.indexOf(targetItem);
+      [state.items[globalIdxA], state.items[globalIdxB]] = [state.items[globalIdxB], state.items[globalIdxA]];
+      saveState();
+      render();
+    }
+
+    function deleteItem(id) {
+      state.items = state.items.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rk-lassi-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.items)) throw new Error("Invalid file");
+          state = { ...cloneDefault(), ...imported };
+          applyThemeColors();
+          saveState();
+          render();
+          alert("Backup restored successfully!");
+        } catch {
+          alert("Invalid backup file. Please select a valid RK Lassi JSON backup.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDefault() {
+      if (!confirm("Reset menu items and colors back to defaults? (Your PIN and sales log will be kept)")) return;
+      const keptSales = state.salesLog || [];
+      const keptCounter = state.billCounter || 1;
+      const keptPin = state.staffPin || "1994";
+      state = cloneDefault();
+      state.salesLog = keptSales;
+      state.billCounter = keptCounter;
+      state.staffPin = keptPin;
+      applyThemeColors();
+      saveState();
+      render();
+    }
+
+    /* Quick Bill, Parcel Fee, Discount, Payment Mode & WhatsApp Receipt */
+    function addToBill(itemId, size) {
+      const item = state.items.find(x => x.id === itemId);
+      if (!item) return;
+      const price = size === "single" ? item.single : item.full;
+      const label = size === "single" ? "Single" : "Full";
+      const key = `${itemId}_${size}`;
+      const existing = cart.find(c => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ key, name: `${item.name} (${label})`, price, qty: 1 });
+      }
+      renderBill();
+    }
+
+    function changeQty(key, delta) {
+      const entry = cart.find(c => c.key === key);
+      if (!entry) return;
+      entry.qty += delta;
+      if (entry.qty <= 0) cart = cart.filter(c => c.key !== key);
+      renderBill();
+    }
+
+    function toggleParcel(checked) {
+      includeParcel = checked;
+      renderBill();
+    }
+
+    function updateParcelFee(val) {
+      state.parcelFee = Math.max(0, Number(val || 0));
+      saveState();
+      renderBill();
+    }
+
+    function updateDiscount() {
+      discountType = document.getElementById("discountTypeSelect").value;
+      discountValue = Math.max(0, Number(document.getElementById("discountValueInput").value || 0));
+      renderBill();
+    }
+
+    function clearBill() {
+      cart = [];
+      includeParcel = false;
+      discountType = "flat";
+      discountValue = 0;
+      document.getElementById("parcelToggle").checked = false;
+      document.getElementById("discountTypeSelect").value = "flat";
+      document.getElementById("discountValueInput").value = "";
+      renderBill();
+    }
+
+    function getBillBreakdown() {
+      if (!cart.length) return { itemsSum: 0, packSum: 0, subtotal: 0, discountAmt: 0, total: 0 };
+      const itemsSum = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      const packSum = includeParcel ? Number(state.parcelFee || 0) : 0;
+      const subtotal = itemsSum + packSum;
+      let rawDiscount = discountType === "percent"
+        ? Math.round((subtotal * discountValue) / 100)
+        : Math.round(discountValue);
+      const discountAmt = Math.min(subtotal, Math.max(0, rawDiscount));
+      const total = Math.max(0, subtotal - discountAmt);
+      return { itemsSum, packSum, subtotal, discountAmt, total };
+    }
+
+    function completeOrder(actionType) {
+      if (!cart.length) return alert("Add at least one item to the customer order first.");
+      const { packSum, discountAmt, total } = getBillBreakdown();
+      const payMode = document.getElementById("paymentMethodSelect").value || "UPI";
+      const now = new Date();
+
+      const parts = [cart.map(c => `${c.qty}x ${c.name}`).join(", ")];
+      if (packSum > 0) parts.push(`+ Parcel (₹${packSum})`);
+      if (discountAmt > 0) parts.push(`- Discount (₹${discountAmt})`);
+      const itemsText = parts.join(" ");
+
+      const orderRecord = {
+        billNo: formatBillNo(state.billCounter),
+        time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        date: now.toLocaleDateString(),
+        dateKey: getLocalDateKey(now),
+        summary: itemsText,
+        payMode,
+        discount: discountAmt,
+        total
+      };
+
+      document.getElementById("receiptTimestamp").textContent = `${orderRecord.date} ${orderRecord.time}`;
+      document.getElementById("receiptPayLine").textContent = `Paid via: ${payMode}`;
+      state.salesLog.unshift(orderRecord);
+      state.billCounter += 1;
+      saveState();
+
+      if (actionType === "print") {
+        document.body.classList.add("printing-receipt");
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove("printing-receipt");
+          clearBill();
+        }, 400);
+      } else if (actionType === "whatsapp") {
+        const discountLabel = discountType === "percent" ? `Discount (${discountValue}%)` : "Discount";
+        const lines = [
+          `*${state.brandName}*`,
+          `Bill #${orderRecord.billNo} | ${orderRecord.date} ${orderRecord.time}`,
+          `------------------------`,
+          ...cart.map(c => `${c.qty}x ${c.name} = ₹${c.price * c.qty}`),
+          ...(packSum > 0 ? [`Parcel Fee = ₹${packSum}`] : []),
+          ...(discountAmt > 0 ? [`${discountLabel} = -₹${discountAmt}`] : []),
+          `------------------------`,
+          `*Total: ₹${total}/-* (${payMode})`,
+          `Thank you! Visit again.`
+        ];
+        window.open(`https://wa.me/918686031940?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+        clearBill();
+      } else {
+        clearBill();
+      }
+    }
+
+    function renderBill() {
+      document.getElementById("nextBillNo").textContent = formatBillNo(state.billCounter);
+      document.getElementById("parcelFeeInput").value = state.parcelFee ?? 10;
+      document.getElementById("receiptPayLine").textContent = "";
+      document.getElementById("receiptShopHeader").innerHTML = `
+        <strong style="font-size:15px;">${escapeHtml(state.brandName)}</strong>
+        ${state.address ? `<div style="font-size:11px;">${escapeHtml(state.address)}</div>` : ""}
+        ${state.taxId ? `<div style="font-size:11px;">${escapeHtml(state.taxId)}</div>` : ""}
+      `;
+      document.getElementById("receiptQrFooter").innerHTML = state.upiQr
+        ? `<div>Scan to Pay via UPI</div><img src="${state.upiQr}" alt="UPI QR" style="max-height:95px;margin:6px auto;" /><div>Thank You! Visit Again</div>`
+        : `<div>Thank You! Visit Again</div>`;
+
+      const list = document.getElementById("billItems");
+      if (!cart.length) {
+        document.getElementById("receiptTimestamp").textContent = "Tap any price on the menu to add";
+        list.innerHTML = `<div style="padding:16px 0;text-align:center;color:var(--muted);font-size:13px;">No items added yet.</div>`;
+        document.getElementById("billTotal").textContent = "₹0/-";
+        return;
+      }
+
+      const { packSum, discountAmt, total } = getBillBreakdown();
+
+      let rowsHtml = cart.map(c => {
+        const sub = c.price * c.qty;
+        return `
+          <div class="bill-row">
+            <div style="flex:1;">
+              <strong>${escapeHtml(c.name)}</strong>
+              <div style="font-size:11px;color:var(--muted);">₹${c.price} × ${c.qty}</div>
+            </div>
+            <div class="qty-controls no-print">
+              <button class="qty-btn" onclick="changeQty('${c.key}', -1)">−</button>
+              <span>${c.qty}</span>
+              <button class="qty-btn" onclick="changeQty('${c.key}', 1)">+</button>
+            </div>
+            <div style="font-weight:700;min-width:54px;text-align:right;">₹${sub}/-</div>
+          </div>
+        `;
+      }).join("");
+
+      if (packSum > 0) {
+        rowsHtml += `
+          <div class="bill-row">
+            <div style="flex:1;"><strong>Parcel / Packaging</strong></div>
+            <div style="font-weight:700;min-width:54px;text-align:right;">₹${packSum}/-</div>
+          </div>
+        `;
+      }
+
+      if (discountAmt > 0) {
+        const label = discountType === "percent" ? `Discount (${discountValue}%)` : "Discount";
+        rowsHtml += `
+          <div class="bill-row discount-row">
+            <div style="flex:1;"><strong>${label}</strong></div>
+            <div style="font-weight:700;min-width:54px;text-align:right;">−₹${discountAmt}/-</div>
+          </div>
+        `;
+      }
+
+      list.innerHTML = rowsHtml;
+      document.getElementById("billTotal").textContent = `₹${total}/-`;
+    }
+
+    /* Sales Log Modal & CSV Export */
+    function updateSalesBadge() {
+      document.getElementById("salesCountBadge").textContent = state.salesLog.length;
+    }
+
+    function getLocalDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatBillNo(billNo) {
+      return String(billNo).padStart(2, "0");
+    }
+
+    function getTodaysSales(now = new Date()) {
+      const todayKey = getLocalDateKey(now);
+      const todayLabel = now.toLocaleDateString();
+      return state.salesLog.filter(order =>
+        order.dateKey === todayKey || (!order.dateKey && order.date === todayLabel)
+      );
+    }
+
+    function buildDailyReportMailto(now = new Date()) {
+      const orders = getTodaysSales(now);
+      const total = orders.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const upiTotal = orders
+        .filter(order => (order.payMode || "UPI") === "UPI")
+        .reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const cashTotal = orders
+        .filter(order => order.payMode === "Cash")
+        .reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const details = orders.length
+        ? orders.map(order =>
+            `#${formatBillNo(order.billNo)} ${order.time} | ${order.payMode || "UPI"} | ${order.summary} | ₹${order.total}`
+          ).join("\n")
+        : "No sales recorded today.";
+      const subject = `Daily Sales Report - ${now.toLocaleDateString()}`;
+      const body = [
+        `${state.brandName} - Daily Sales Report`,
+        `Date: ${now.toLocaleDateString()}`,
+        `Orders: ${orders.length}`,
+        `Total Sales: ₹${total}`,
+        `UPI: ₹${upiTotal}`,
+        `Cash: ₹${cashTotal}`,
+        "",
+        "Orders:",
+        details
+      ].join("\n");
+      return `mailto:Md.zakir424@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function emailDailyReport() {
+      window.location.href = buildDailyReportMailto();
+    }
+
+    function openSalesModal() {
+      const totalRevenue = state.salesLog.reduce((s, o) => s + o.total, 0);
+      const upiTotal = state.salesLog.filter(o => (o.payMode || "UPI") === "UPI").reduce((s, o) => s + o.total, 0);
+      const cashTotal = state.salesLog.filter(o => o.payMode === "Cash").reduce((s, o) => s + o.total, 0);
+      const orderCount = state.salesLog.length;
+
+      document.getElementById("salesSummary").innerHTML = `
+        <div class="stat-box"><div class="stat-val">${orderCount}</div><div class="stat-lbl">Orders</div></div>
+        <div class="stat-box"><div class="stat-val">₹${totalRevenue}</div><div class="stat-lbl">Total Sales</div></div>
+        <div class="stat-box"><div class="stat-val">₹${upiTotal}</div><div class="stat-lbl">UPI</div></div>
+        <div class="stat-box"><div class="stat-val">₹${cashTotal}</div><div class="stat-lbl">Cash</div></div>
+      `;
+
+      document.getElementById("salesTableWrap").innerHTML = orderCount
+        ? `<table>
+            <thead><tr><th>Bill #</th><th>Date</th><th>Time</th><th>Mode</th><th>Items</th><th class="price-col">Amount</th></tr></thead>
+            <tbody>
+              ${state.salesLog.map(o => {
+                const mode = o.payMode || "UPI";
+                const badgeClass = mode === "Cash" ? "pay-cash" : "pay-upi";
+                return `
+                  <tr>
+                    <td><strong>#${formatBillNo(o.billNo)}</strong></td>
+                    <td style="font-size:12px;white-space:nowrap;">${escapeHtml(o.date)}</td>
+                    <td style="font-size:12px;white-space:nowrap;">${escapeHtml(o.time)}</td>
+                    <td><span class="pay-badge ${badgeClass}">${escapeHtml(mode)}</span></td>
+                    <td style="font-size:12px;">${escapeHtml(o.summary)}</td>
+                    <td class="price-col">₹${o.total}/-</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>`
+        : `<div style="text-align:center;padding:24px;color:var(--muted);">No orders recorded yet. Tap a menu price to add items to a bill.</div>`;
+
+      document.getElementById("salesModal").classList.add("open");
+    }
+
+    function closeSalesModal() { document.getElementById("salesModal").classList.remove("open"); }
+
+    function exportSalesCsv() {
+      if (!state.salesLog.length) return alert("No sales to export.");
+      const rows = [["Bill No", "Date", "Time", "Payment Mode", "Items", "Discount (INR)", "Total (INR)"]];
+      state.salesLog.forEach(o => {
+        rows.push([
+          formatBillNo(o.billNo),
+          o.date,
+          o.time,
+          o.payMode || "UPI",
+          `"${o.summary.replace(/"/g, '""')}"`,
+          o.discount || 0,
+          o.total
+        ]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rk-lassi-sales-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function clearSalesLog() {
+      if (!confirm("Clear all recorded orders from the Sales Log? (Export CSV first if you want to keep a copy)")) return;
+      state.salesLog = [];
+      state.billCounter = 1;
+      saveState();
+      renderBill();
+      openSalesModal();
+    }
+
+    /* Render Menu */
+    function rowHtml(item, idx, totalInSection) {
+      const sectionOptions = state.sections.map(s =>
+        `<option value="${escapeAttr(s.id)}" ${item.section === s.id ? "selected" : ""}>${escapeHtml(s.title)}</option>`
+      ).join("");
+
+      return `
+        <tr>
+          <td>
+            <div class="view-only">
+              <strong>${escapeHtml(item.name)}</strong>
+              ${item.desc ? `<div class="desc">(${escapeHtml(item.desc)})</div>` : ""}
+            </div>
+            <div class="edit-fields">
+              <input value="${escapeAttr(item.name)}" placeholder="Item name" oninput="updateItem(${item.id}, 'name', this.value)" />
+              <div class="grid-2">
+                <input value="${escapeAttr(item.desc)}" placeholder="Description (optional)" oninput="updateItem(${item.id}, 'desc', this.value)" />
+                <select onchange="updateItem(${item.id}, 'section', this.value)">${sectionOptions}</select>
+              </div>
+            </div>
+          </td>
+          <td class="price-col">
+            <span class="view-only price-tap" onclick="addToBill(${item.id}, 'single')">${item.single}/-</span>
+            <input class="edit-fields" type="number" value="${item.single}" oninput="updateItem(${item.id}, 'single', this.value)" />
+          </td>
+          <td class="price-col">
+            <span class="view-only price-tap" onclick="addToBill(${item.id}, 'full')">${item.full}/-</span>
+            <input class="edit-fields" type="number" value="${item.full}" oninput="updateItem(${item.id}, 'full', this.value)" />
+          </td>
+          <td class="edit-controls">
+            <button class="btn-move" title="Move Up" ${idx === 0 ? "disabled" : ""} onclick="moveItem(${item.id}, -1)">↑</button>
+            <button class="btn-move" title="Move Down" ${idx === totalInSection - 1 ? "disabled" : ""} onclick="moveItem(${item.id}, 1)">↓</button>
+            <button class="btn-danger" title="Delete Item" onclick="deleteItem(${item.id})">✕</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function render() {
+      applyThemeColors();
+      updateLockUi();
+      updateSalesBadge();
+
+      document.getElementById("logoSlot").innerHTML = state.logo ? `<img src="${state.logo}" alt="Logo" />` : "";
+      document.getElementById("brandName").textContent = state.brandName;
+      document.getElementById("tagline").textContent = state.tagline;
+
+      const metaParts = [state.address, state.taxId].filter(Boolean).map(escapeHtml);
+      document.getElementById("shopMetaView").innerHTML = metaParts.join(" &bull; ");
+      document.getElementById("shopAddressInput").value = state.address || "";
+      document.getElementById("shopTaxInput").value = state.taxId || "";
+      document.getElementById("accentColorInput").value = state.accentColor || DEFAULT_DATA.accentColor;
+      document.getElementById("headerColorInput").value = state.headerColor || DEFAULT_DATA.headerColor;
+
+      const container = document.getElementById("sectionsContainer");
+      container.innerHTML = state.sections.map(sec => {
+        const secItems = state.items.filter(i => i.section === sec.id);
+        return `
+          <div class="section-block">
+            <div class="section-heading">
+              <span class="view-only">${escapeHtml(sec.title)}</span>
+              <input class="edit-fields" style="max-width:280px;font-weight:700;" value="${escapeAttr(sec.title)}" oninput="updateSectionTitle('${escapeAttr(sec.id)}', this.value)" />
+              <div class="edit-controls">
+                <button class="btn-add" style="padding:5px 8px;font-size:12px;" onclick="addItem('${escapeAttr(sec.id)}')">+ Item</button>
+                <button class="btn-danger" onclick="deleteSection('${escapeAttr(sec.id)}')">Delete Section</button>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="price-col">Single</th>
+                  <th class="price-col">Full</th>
+                  <th class="edit-controls">Order / Del</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${secItems.length
+                  ? secItems.map((item, idx) => rowHtml(item, idx, secItems.length)).join("")
+                  : `<tr><td colspan="4" style="color:var(--muted);font-size:13px;text-align:center;">No items in this section yet.</td></tr>`
+                }
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join("");
+
+      const noteBox = document.getElementById("noteBox");
+      noteBox.innerHTML = isEditing
+        ? `<input value="${escapeAttr(state.note)}" oninput="state.note=this.value;saveState();" />`
+        : escapeHtml(state.note);
+
+      const footerBox = document.getElementById("footerBox");
+      footerBox.innerHTML = isEditing
+        ? `<input value="${escapeAttr(state.footer)}" oninput="state.footer=this.value;saveState();" />`
+        : escapeHtml(state.footer);
+
+      document.getElementById("menuQrBox").innerHTML = state.upiQr
+        ? `<img src="${state.upiQr}" alt="UPI QR" /><div style="font-size:11px;color:var(--muted);margin-top:4px;">Scan &amp; Pay via UPI</div>`
+        : "";
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+    function escapeAttr(str = "") { return escapeHtml(str); }
+
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById("liveClock");
+      clock.dateTime = now.toISOString();
+      clock.textContent = now.toLocaleString([], {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("Service worker registration failed:", error);
+        });
+      });
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    render();
+    renderBill();
+  </script>
+</body>
+</html>

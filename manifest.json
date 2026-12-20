@@ -1,0 +1,10 @@
+{
+  "name": "RK Lassi Corner — Menu & POS Manager",
+  "short_name": "RK Lassi POS",
+  "description": "Offline menu management, billing, and sales tracking for RK Lassi Corner.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#14181d"
+}
